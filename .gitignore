@@ -1,26 +1,18 @@
-# Environment & Secrets
+# Node dependencies
+node_modules/
+frontend/node_modules/
+
+# Environment files
 .env
 .env.*
 !.env.example
 
-# Python Virtual Environments
+# Python cache
+__pycache__/
+*.pyc
 .venv/
 venv/
-env/
 
-# Python Bytecode & Caches
-__pycache__/
-*.py[cod]
-*$py.class
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-
-# OS & Editor Files
-.DS_Store
-Thumbs.db
-*.swp
-
-# Logs & Scratch
-*.log
-scratch/
+# Build files
+dist/
+build/
