@@ -1,0 +1,17 @@
+{
+  "source_file": "C:/Users/harsh/movie buddy/data/movie_buddy_starter_3000.xlsx",
+  "row_counts": {
+    "titles": 3000,
+    "where_to_watch": 8886,
+    "data_dictionary": 46,
+    "sources_and_credits": 5
+  },
+  "titles_breakdown": {
+    "movies": 2477,
+    "series": 523,
+    "unknown_certification": 1226,
+    "free_to_watch_true": 710,
+    "has_plot_true": 3000
+  },
+  "where_to_watch_distinct_titles": 3000
+}
