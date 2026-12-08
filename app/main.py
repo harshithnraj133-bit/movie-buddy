@@ -4,13 +4,18 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 from dataclasses import asdict
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
 from src.generator import MovieBuddyGenerator
 from src.retriever import MAX_RESULTS, MovieBuddyRetriever, parse_query
+
+FRONTEND_DIST_DIR = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 
 
 class ChatRequest(BaseModel):
@@ -86,3 +91,48 @@ def chat(payload: ChatRequest, request: Request) -> dict[str, Any]:
         "model": result.get("model"),
         "error": result.get("error"),
     }
+
+
+def _resolve_frontend_file(relative_path: str) -> Path | None:
+    """Resolve a static file safely inside frontend/dist without allowing path traversal."""
+    if not FRONTEND_DIST_DIR.is_dir():
+        return None
+    base = FRONTEND_DIST_DIR.resolve()
+    candidate = (base / relative_path.lstrip("/")).resolve()
+    try:
+        candidate.relative_to(base)
+    except ValueError:
+        return None
+    return candidate if candidate.is_file() else None
+
+
+if (FRONTEND_DIST_DIR / "assets").is_dir():
+    app.mount(
+        "/assets",
+        StaticFiles(directory=str(FRONTEND_DIST_DIR / "assets")),
+        name="frontend-assets",
+    )
+
+
+@app.get("/", include_in_schema=False)
+def serve_root():
+    """Serve the built React/Vite frontend at the root URL."""
+    index_file = _resolve_frontend_file("index.html")
+    if index_file is not None:
+        return FileResponse(index_file)
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Frontend build not found. Run npm run build inside frontend/."},
+    )
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
+def serve_frontend_files(full_path: str):
+    """Serve static public files (posters.json, catalog_rows.json, images) or SPA fallback."""
+    target = _resolve_frontend_file(full_path)
+    if target is not None:
+        return FileResponse(target)
+    index_file = _resolve_frontend_file("index.html")
+    if index_file is not None:
+        return FileResponse(index_file)
+    raise HTTPException(status_code=404, detail="Not Found")

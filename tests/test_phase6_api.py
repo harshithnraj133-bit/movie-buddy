@@ -3,9 +3,18 @@ from unittest.mock import MagicMock
 
 import pytest
 from fastapi import HTTPException
+from fastapi.responses import FileResponse
 from pydantic import ValidationError
 
-from app.main import ChatRequest, app, chat, health
+from app.main import (
+    ChatRequest,
+    _resolve_frontend_file,
+    app,
+    chat,
+    health,
+    serve_frontend_files,
+    serve_root,
+)
 
 
 def _sample_recommendation() -> dict:
@@ -108,3 +117,21 @@ def test_chat_endpoint_handles_internal_errors_safely():
     assert exc_info.value.status_code == 500
     assert "secret_key_should_not_leak" not in str(exc_info.value.detail)
     assert exc_info.value.detail == "An unexpected error occurred while processing your request."
+
+
+def test_root_and_static_frontend_serving():
+    root_resp = serve_root()
+    assert isinstance(root_resp, FileResponse)
+    assert root_resp.path.name == "index.html"
+
+    posters_resp = serve_frontend_files("posters.json")
+    assert isinstance(posters_resp, FileResponse)
+    assert posters_resp.path.name == "posters.json"
+
+    rows_resp = serve_frontend_files("catalog_rows.json")
+    assert isinstance(rows_resp, FileResponse)
+    assert rows_resp.path.name == "catalog_rows.json"
+
+    # Path traversal outside frontend/dist must never resolve .env
+    assert _resolve_frontend_file("../.env") is None
+    assert _resolve_frontend_file("../../.env") is None
